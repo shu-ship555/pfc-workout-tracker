@@ -39,7 +39,7 @@ import { useTheme } from "next-themes";
 import { apiFetch, apiGet, apiPost } from "@/lib/api-client";
 import { calcDietProgress } from "@/lib/diet";
 import { useCrudList } from "@/hooks/use-crud-list";
-import { normalizeDate, jstNow } from "@/lib/date-utils";
+import { normalizeDate, jstNow, addMonthsStr } from "@/lib/date-utils";
 import { safeLocalStorage } from "@/lib/storage";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
@@ -88,6 +88,12 @@ export default function Home() {
     setMenuOpen(false);
     setDietSettingsOpen(true);
   }
+
+  // 目標期間は最長6ヶ月まで
+  const periodTooLong =
+    !!draftGoal.startDate &&
+    !!draftGoal.endDate &&
+    draftGoal.endDate > addMonthsStr(draftGoal.startDate, 6);
 
   async function saveDietGoal() {
     setSavingDietGoal(true);
@@ -399,6 +405,8 @@ export default function Home() {
                         id="diet-start-date"
                         type="date"
                         value={draftGoal.startDate}
+                        max={draftGoal.endDate || undefined}
+                        min={draftGoal.endDate ? addMonthsStr(draftGoal.endDate, -6) : undefined}
                         onChange={(e) => setDraftGoal((g) => ({ ...g, startDate: e.target.value }))}
                       />
                     </div>
@@ -408,15 +416,22 @@ export default function Home() {
                         id="diet-end-date"
                         type="date"
                         value={draftGoal.endDate}
+                        min={draftGoal.startDate || undefined}
+                        max={draftGoal.startDate ? addMonthsStr(draftGoal.startDate, 6) : undefined}
                         onChange={(e) => setDraftGoal((g) => ({ ...g, endDate: e.target.value }))}
                       />
                     </div>
                   </div>
+                  {periodTooLong && (
+                    <p className="text-xs text-red-600 dark:text-red-400">
+                      期間は最長6ヶ月までです
+                    </p>
+                  )}
                   <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => setDietSettingsOpen(false)}>
                       キャンセル
                     </Button>
-                    <Button onClick={saveDietGoal} disabled={savingDietGoal || draftGoal.targetKg <= 0}>
+                    <Button onClick={saveDietGoal} disabled={savingDietGoal || draftGoal.targetKg <= 0 || periodTooLong}>
                       {savingDietGoal ? "保存中…" : "保存"}
                     </Button>
                   </div>

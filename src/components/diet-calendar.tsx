@@ -92,10 +92,11 @@ export function DietCalendar({ meals, lifeLogs, goal, loading, onSettingsOpen, o
     return { intake, consumed, balance };
   }
 
-  const { weightChange, progress, estimatedLabel } = useMemo(() => {
+  const { weightChange, progress, estimatedLabel, estimatedEndDate } = useMemo(() => {
     const weightChange = cumulative / KCAL_PER_KG;
     const progress = Math.min(100, Math.max(0, (progressKcal / targetKcal) * 100));
     let estimatedLabel: string | null = null;
+    let estimatedEndDate: string | null = null;
     if (daysWithData > 0) {
       const avgDaily = cumulative / daysWithData;
       const dailyProgress = goal.type === "lose" ? -avgDaily : avgDaily;
@@ -106,9 +107,10 @@ export function DietCalendar({ meals, lifeLogs, goal, loading, onSettingsOpen, o
         const daysToGoal = Math.ceil(remaining / dailyProgress);
         const est = new Date(jstNow().getTime() + daysToGoal * 86400_000);
         estimatedLabel = `${est.getUTCMonth() + 1}/${est.getUTCDate()} 達成予定`;
+        estimatedEndDate = `${est.getUTCFullYear()}-${String(est.getUTCMonth() + 1).padStart(2, "0")}-${String(est.getUTCDate()).padStart(2, "0")}`;
       }
     }
-    return { weightChange, progress, estimatedLabel };
+    return { weightChange, progress, estimatedLabel, estimatedEndDate };
   }, [cumulative, daysWithData, progressKcal, targetKcal, goal.type]);
 
   const calendarDays = useMemo(() => {
@@ -144,8 +146,8 @@ export function DietCalendar({ meals, lifeLogs, goal, loading, onSettingsOpen, o
   }, [mealsByDate, consumedByDate, currentYM, goal.startDate]);
 
   const maxYM = goal.endDate
-    ? (goal.endDate.slice(0, 7) < currentYM ? goal.endDate.slice(0, 7) : currentYM)
-    : currentYM;
+    ? goal.endDate.slice(0, 7)
+    : (estimatedEndDate ? estimatedEndDate.slice(0, 7) : currentYM);
   const isPrevDisabled = viewYM <= minYM;
   const isNextDisabled = viewYM >= maxYM;
   const isLose = goal.type === "lose";

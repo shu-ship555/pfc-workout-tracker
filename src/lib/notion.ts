@@ -190,13 +190,21 @@ function pageToLifeLog(page: any): LifeLogEntry {
   };
 }
 
-export async function listLifeLogs(): Promise<LifeLogEntry[]> {
-  const response = await notion.databases.query({
-    database_id: LIFELOG_DB,
-    sorts: [{ timestamp: "created_time", direction: "descending" }],
-    page_size: 30,
-  });
-  return response.results.map(pageToLifeLog);
+export async function listLifeLogs(since?: string): Promise<LifeLogEntry[]> {
+  const results: LifeLogEntry[] = [];
+  let cursor: string | undefined;
+  do {
+    const response = await notion.databases.query({
+      database_id: LIFELOG_DB,
+      sorts: [{ timestamp: "created_time", direction: "descending" }],
+      page_size: 100,
+      ...(cursor ? { start_cursor: cursor } : {}),
+      ...(since ? { filter: { timestamp: "created_time", created_time: { on_or_after: since } } } : {}),
+    });
+    results.push(...response.results.map(pageToLifeLog));
+    cursor = response.has_more && response.next_cursor ? response.next_cursor : undefined;
+  } while (cursor);
+  return results;
 }
 
 export async function getMoodSelectOptions(): Promise<string[]> {

@@ -73,3 +73,10 @@ export function shiftDateStr(dateStr: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().split("T")[0];
 }
+
+/** 日付文字列を指定月数ぶんシフトして YYYY-MM-DD で返す（負数で過去方向） */
+export function addMonthsStr(dateStr: string, months: number): string {
+  const d = new Date(dateStr.slice(0, 10) + "T00:00:00Z");
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().split("T")[0];
+}

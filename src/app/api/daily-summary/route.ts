@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchTodayWeather } from "@/lib/weather";
 import { fetchTodayGoogleHealth, GoogleHealthAuthError } from "@/lib/google-health";
 import { upsertTodayLifeLog, listLifeLogs } from "@/lib/notion";
-import { jstToday, jstDaysAgo } from "@/lib/date-utils";
+import { jstToday, jstDaysAgo, jstMonthsAgo } from "@/lib/date-utils";
 import { getShiftedDemoLifeLogs } from "@/lib/demo-data";
 import { IS_DEMO } from "@/lib/api-utils";
 
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     console.error("[daily-summary] Notion upsert failed:", err);
   }
 
-  const logs = await listLifeLogs();
+  const logs = await listLifeLogs(jstMonthsAgo(6));
   const headers: Record<string, string> = {};
   if (googleHealthResult.status === "rejected" && googleHealthResult.reason instanceof GoogleHealthAuthError) {
     headers["x-google-health-auth-error"] = "1";
